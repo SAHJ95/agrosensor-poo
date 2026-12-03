@@ -1,0 +1,59 @@
+// ─────────────────────────────────────────────────────────────
+//  AgroSensor-POO · Esquema de persistencia (MySQL / MariaDB de XAMPP)
+//  Mapeo objeto-relacional: cada clase de dominio se traduce a filas
+//  mediante el método aDocumento() de EventoSensor y del modelo Alerta.
+// ─────────────────────────────────────────────────────────────
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model Sensor {
+  id        Int      @id @default(autoincrement())
+  codigo    String   @unique @db.VarChar(40)
+  tipo      String   @db.VarChar(30)
+  categoria String   @db.VarChar(20)
+  cultivo   String   @db.VarChar(30)
+  ubicacion String?  @db.VarChar(80)
+  creadoEn  DateTime @default(now()) @map("creado_en") @db.DateTime(3)
+  eventos   Evento[]
+
+  @@map("sensores")
+}
+
+model Evento {
+  id       Int      @id @default(autoincrement())
+  sensorId Int      @map("sensor_id")
+  tipo     String   @db.VarChar(30)
+  valor    Float
+  unidad   String   @db.VarChar(15)
+  cultivo  String   @db.VarChar(30)
+  estado   String   @db.VarChar(15)
+  origen   String   @default("MQTT") @db.VarChar(10)
+  fecha    DateTime @default(now()) @db.DateTime(3)
+  sensor   Sensor   @relation(fields: [sensorId], references: [id])
+  alertas  Alerta[]
+
+  @@index([sensorId, fecha], map: "idx_eventos_sensor_fecha")
+  @@index([fecha], map: "idx_eventos_fecha")
+  @@map("eventos")
+}
+
+model Alerta {
+  id       Int      @id @default(autoincrement())
+  eventoId Int      @map("evento_id")
+  sensor   String   @db.VarChar(40)
+  tipo     String   @db.VarChar(30)
+  nivel    String   @db.VarChar(15)
+  mensaje  String   @db.VarChar(255)
+  canales  String   @db.VarChar(120)
+  fecha    DateTime @default(now()) @db.DateTime(3)
+  evento   Evento   @relation(fields: [eventoId], references: [id], onDelete: Cascade)
+
+  @@index([fecha], map: "idx_alertas_fecha")
+  @@index([nivel], map: "idx_alertas_nivel")
+  @@map("alertas")
+}

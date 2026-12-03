@@ -1,0 +1,91 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "AgroSensor-POO API",
+    "version": "1.0.0",
+    "description": "API REST del backend orientado a objetos para la ingesta MQTT, el procesamiento polimórfico (Strategy/Observer) y la persistencia en MySQL (XAMPP) de eventos de sensores IoT de un invernadero agroindustrial de Santander."
+  },
+  "servers": [{ "url": "http://localhost:3000" }],
+  "tags": [
+    { "name": "Monitoreo" }, { "name": "Eventos" }, { "name": "Alertas" }, { "name": "Sensores" }, { "name": "Cultivos (Strategy)" }
+  ],
+  "paths": {
+    "/api/salud": {
+      "get": { "tags": ["Monitoreo"], "summary": "Estado de MySQL, del broker MQTT y métricas de procesamiento", "responses": { "200": { "description": "OK" } } }
+    },
+    "/api/eventos": {
+      "get": {
+        "tags": ["Eventos"], "summary": "Consulta histórica de eventos",
+        "parameters": [
+          { "name": "sensor", "in": "query", "schema": { "type": "string", "example": "CAC-TEMP-01" } },
+          { "name": "tipo", "in": "query", "schema": { "type": "string", "enum": ["temperatura","humedad","luminosidad","co2","humedad_suelo","ph","conductividad"] } },
+          { "name": "cultivo", "in": "query", "schema": { "type": "string", "example": "cacao" } },
+          { "name": "estado", "in": "query", "schema": { "type": "string", "enum": ["NORMAL","ALERTA"] } },
+          { "name": "desde", "in": "query", "schema": { "type": "string", "format": "date-time" } },
+          { "name": "hasta", "in": "query", "schema": { "type": "string", "format": "date-time" } },
+          { "name": "limite", "in": "query", "schema": { "type": "integer", "default": 50, "maximum": 500 } }
+        ],
+        "responses": { "200": { "description": "Lista de eventos" }, "400": { "description": "Parámetros inválidos" } }
+      },
+      "post": {
+        "tags": ["Eventos"], "summary": "Ingesta alternativa por HTTP (mismo flujo que MQTT)",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EventoEntrada" } } } },
+        "responses": { "201": { "description": "Evento procesado (veredicto de la estrategia y canales notificados)" }, "400": { "description": "Evento mal formado" }, "422": { "description": "Lectura fuera del rango físico del sensor" }, "500": { "description": "Persistencia fallida (evento encolado)" } }
+      }
+    },
+    "/api/alertas": {
+      "get": {
+        "tags": ["Alertas"], "summary": "Alertas emitidas a los observadores",
+        "parameters": [
+          { "name": "nivel", "in": "query", "schema": { "type": "string", "enum": ["ADVERTENCIA","CRITICA"] } },
+          { "name": "sensor", "in": "query", "schema": { "type": "string" } },
+          { "name": "desde", "in": "query", "schema": { "type": "string", "format": "date-time" } },
+          { "name": "hasta", "in": "query", "schema": { "type": "string", "format": "date-time" } },
+          { "name": "limite", "in": "query", "schema": { "type": "integer" } }
+        ],
+        "responses": { "200": { "description": "Lista de alertas" } }
+      }
+    },
+    "/api/sensores": {
+      "get": { "tags": ["Sensores"], "summary": "Sensores registrados y número de eventos", "responses": { "200": { "description": "OK" } } }
+    },
+    "/api/sensores/{codigo}/agregado": {
+      "get": {
+        "tags": ["Sensores"], "summary": "Agregación temporal (promedio, mínimo, máximo) por hora, día o semana",
+        "parameters": [
+          { "name": "codigo", "in": "path", "required": true, "schema": { "type": "string", "example": "CAC-TEMP-01" } },
+          { "name": "ventana", "in": "query", "schema": { "type": "string", "enum": ["1h","1d","1w"], "default": "1h" } },
+          { "name": "desde", "in": "query", "schema": { "type": "string", "format": "date-time" } },
+          { "name": "hasta", "in": "query", "schema": { "type": "string", "format": "date-time" } }
+        ],
+        "responses": { "200": { "description": "Serie agregada" }, "404": { "description": "Sensor inexistente" } }
+      }
+    },
+    "/api/cultivos": {
+      "get": { "tags": ["Cultivos (Strategy)"], "summary": "Estrategia vigente por cultivo y sus umbrales", "responses": { "200": { "description": "OK" } } }
+    },
+    "/api/cultivos/{cultivo}/estrategia": {
+      "put": {
+        "tags": ["Cultivos (Strategy)"], "summary": "Cambia en caliente la estrategia de validación de un cultivo",
+        "parameters": [{ "name": "cultivo", "in": "path", "required": true, "schema": { "type": "string", "example": "cacao" } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "properties": { "estrategia": { "type": "string", "enum": ["cacao","hortalizas","vivero"] } } }, "example": { "estrategia": "vivero" } } } },
+        "responses": { "200": { "description": "Estrategia cambiada" }, "400": { "description": "Estrategia desconocida" } }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "EventoEntrada": {
+        "type": "object",
+        "required": ["sensor","cultivo","tipo","valor"],
+        "properties": {
+          "sensor": { "type": "string", "example": "CAC-TEMP-01" },
+          "cultivo": { "type": "string", "example": "cacao" },
+          "tipo": { "type": "string", "example": "temperatura" },
+          "valor": { "type": "number", "example": 34.2 },
+          "fecha": { "type": "string", "format": "date-time" }
+        }
+      }
+    }
+  }
+}

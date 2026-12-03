@@ -1,0 +1,53 @@
+{
+  "name": "agrosensor-poo",
+  "version": "1.0.0",
+  "description": "Backend orientado a objetos para ingesta MQTT, procesamiento polimórfico y persistencia en MySQL de eventos de sensores IoT agroindustriales (UTS - POO)",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "nodemon src/index.js",
+    "simulador": "node simulador/esp32-simulado.js",
+    "simulador:fallas": "node simulador/esp32-simulado.js --malformados",
+    "test": "node --experimental-vm-modules --no-warnings node_modules/jest/bin/jest.js --verbose --runInBand",
+    "prisma:generate": "prisma generate",
+    "db:push": "prisma db push",
+    "postinstall": "prisma generate",
+    "historico": "node simulador/cargar-historico.js --dias=3"
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "transform": {},
+    "testMatch": [
+      "**/tests/**/*.test.js"
+    ]
+  },
+  "keywords": [
+    "iot",
+    "mqtt",
+    "poo",
+    "strategy",
+    "observer",
+    "mysql",
+    "xampp",
+    "prisma"
+  ],
+  "license": "ISC",
+  "dependencies": {
+    "@prisma/adapter-mariadb": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "aedes": "^1.2.0",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^4.22.3",
+    "express-validator": "^7.3.2",
+    "mqtt": "^5.17.0",
+    "swagger-ui-express": "^5.0.1"
+  },
+  "devDependencies": {
+    "jest": "^30.5.2",
+    "nodemon": "^3.1.14",
+    "prisma": "7.10.1",
+    "supertest": "^7.3.2"
+  }
+}
